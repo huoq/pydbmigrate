@@ -34,7 +34,7 @@ class ConnectionPool:
             self._in_use.add(backend)
             return backend
 
-        raise RuntimeError("Connection pool exhausted (max %d)" % self._pool_size)
+        raise RuntimeError(f"Connection pool exhausted (max {self._pool_size})")
 
     def release(self, backend: BaseBackend):
         """Return a connection to the pool."""
@@ -66,4 +66,4 @@ class ConnectionPool:
         self.close_all()
 
     def __repr__(self) -> str:
-        return "<ConnectionPool active=%d/%d>" % (len(self._in_use), len(self._pool))
+        return f"<ConnectionPool active={len(self._in_use)}/{len(self._pool)}>"

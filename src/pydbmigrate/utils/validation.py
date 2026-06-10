@@ -31,7 +31,7 @@ class MigrationValidator:
         issues = []
         pattern = r"^\d{14}_.+\.sql$"
         if not re.match(pattern, filename):
-            issues.append("Filename %s doesn't match YYYYMMDDHHMMSS_name.sql" % filename)
+            issues.append(f"Filename {filename} doesn't match YYYYMMDDHHMMSS_name.sql")
         return issues
 
     @staticmethod
@@ -51,7 +51,7 @@ class MigrationValidator:
                 continue
             stmt_type = stmt.split()[0].upper() if stmt.split() else ""
             if stmt_type and stmt_type not in allowed_types:
-                issues.append("Disallowed statement type: %s" % stmt_type)
+                issues.append(f"Disallowed statement type: {stmt_type}")
         return issues
 
     # NOTE: this is a best-effort validation
@@ -70,14 +70,14 @@ class MigrationValidator:
                     if len(parts) >= 3:
                         name = parts[2].strip('"`[]')
                         if name in dropped:
-                            issues.append("Table %s created after being dropped" % name)
+                            issues.append(f"Table {name} created after being dropped")
                         created.add(name)
                 elif line.startswith("DROP TABLE"):
                     parts = line.split()
                     if len(parts) >= 3:
                         name = parts[2].strip('"`[]')
                         if name not in created:
-                            issues.append("Table %s dropped without being created" % name)
+                            issues.append(f"Table {name} dropped without being created")
                         dropped.add(name)
 
         return issues
@@ -90,5 +90,5 @@ class MigrationValidator:
         dangerous = ["DROP DATABASE", "DROP SCHEMA", "TRUNCATE", "ALTER SYSTEM"]
         for pattern in dangerous:
             if pattern in sql.upper():
-                issues.append("Potentially dangerous statement: %s" % pattern)
+                issues.append(f"Potentially dangerous statement: {pattern}")
         return issues

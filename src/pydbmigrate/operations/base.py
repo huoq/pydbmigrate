@@ -26,4 +26,4 @@ class BaseOperation(ABC):
         return {"type": self.__class__.__name__, **self._kwargs}
 
     def __repr__(self):
-        return "<%s kwargs=%s>" % (self.__class__.__name__, self._kwargs)
+        return f"<{self.__class__.__name__} kwargs={self._kwargs}>"

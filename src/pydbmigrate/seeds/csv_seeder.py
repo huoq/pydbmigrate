@@ -18,9 +18,9 @@ class CSVSeeder(BaseSeeder):
 
     def seed(self, table: str, csv_file: Optional[str] = None, **kwargs) -> int:
         """从CSV文件导入数据到指定表"""
-        filepath = self.csv_dir / (csv_file or "%s.csv" % table)
+        filepath = self.csv_dir / (csv_file or f"{table}.csv")
         if not filepath.exists():
-            raise FileNotFoundError("CSV file not found: %s" % filepath)
+            raise FileNotFoundError(f"CSV file not found: {filepath}")
 
         rows = []
         with open(str(filepath), "r", encoding="utf-8-sig") as f:

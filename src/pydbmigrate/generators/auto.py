@@ -38,19 +38,19 @@ class AutoGenerator(BaseGenerator):
         return ops
 
     def _gen_create_table(self, name: str, table: dict) -> dict:
-        cols = ", ".join("%s %s" % (c["name"], c["type"]) for c in table.get("columns", []))
+        cols = ", ".join(f"{c['name']} {c['type']}" for c in table.get("columns", []))
         return {
-            "up": "CREATE TABLE %s (%s);" % (name, cols),
-            "down": "DROP TABLE %s;" % name,
-            "description": "Create table %s" % name,
+            "up": f"CREATE TABLE {name} ({cols});",
+            "down": f"DROP TABLE {name};",
+            "description": f"Create table {name}",
         }
 
     def _gen_drop_table(self, name: str, table: dict) -> dict:
-        cols = ", ".join("%s %s" % (c["name"], c["type"]) for c in table.get("columns", []))
+        cols = ", ".join(f"{c['name']} {c['type']}" for c in table.get("columns", []))
         return {
-            "up": "DROP TABLE %s;" % name,
-            "down": "CREATE TABLE %s (%s);" % (name, cols),
-            "description": "Drop table %s" % name,
+            "up": f"DROP TABLE {name};",
+            "down": f"CREATE TABLE {name} ({cols});",
+            "description": f"Drop table {name}",
         }
 
     # NOTE: this doesn't handle renames or type changes yet
@@ -62,17 +62,17 @@ class AutoGenerator(BaseGenerator):
         for name in tgt_cols:
             if name not in src_cols:
                 ops.append({
-                    "up": "ALTER TABLE %s ADD COLUMN %s %s;" % (table_name, name, tgt_cols[name]["type"]),
-                    "down": "ALTER TABLE %s DROP COLUMN %s;" % (table_name, name),
-                    "description": "Add column %s.%s" % (table_name, name),
+                    "up": f"ALTER TABLE {table_name} ADD COLUMN {name} {tgt_cols[name]['type']};",
+                    "down": f"ALTER TABLE {table_name} DROP COLUMN {name};",
+                    "description": f"Add column {table_name}.{name}",
                 })
 
         for name in src_cols:
             if name not in tgt_cols:
                 ops.append({
-                    "up": "ALTER TABLE %s DROP COLUMN %s;" % (table_name, name),
-                    "down": "ALTER TABLE %s ADD COLUMN %s %s;" % (table_name, name, src_cols[name]["type"]),
-                    "description": "Drop column %s.%s" % (table_name, name),
+                    "up": f"ALTER TABLE {table_name} DROP COLUMN {name};",
+                    "down": f"ALTER TABLE {table_name} ADD COLUMN {name} {src_cols[name]['type']};",
+                    "description": f"Drop column {table_name}.{name}",
                 })
 
         return ops

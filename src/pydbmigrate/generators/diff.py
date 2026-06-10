@@ -42,25 +42,25 @@ class DiffGenerator(BaseGenerator):
             if tbl not in old_tables:
                 ops.append({
                     "up": new_tables[tbl],
-                    "down": "DROP TABLE IF EXISTS %s;" % tbl,
-                    "description": "Add table %s" % tbl,
+                    "down": f"DROP TABLE IF EXISTS {tbl};",
+                    "description": f"Add table {tbl}",
                 })
 
         for tbl in old_tables:
             if tbl not in new_tables:
                 ops.append({
-                    "up": "DROP TABLE IF EXISTS %s;" % tbl,
+                    "up": f"DROP TABLE IF EXISTS {tbl};",
                     "down": old_tables[tbl],
-                    "description": "Drop table %s" % tbl,
+                    "description": f"Drop table {tbl}",
                 })
 
         # XXX: table diffs are not compared for column changes
         for tbl in new_tables:
             if tbl in old_tables and new_tables[tbl] != old_tables[tbl]:
                 ops.append({
-                    "up": "-- Table %s changed (manual review required)" % tbl,
-                    "down": "-- Reverse of %s changes" % tbl,
-                    "description": "Alter table %s" % tbl,
+                    "up": f"-- Table {tbl} changed (manual review required)",
+                    "down": f"-- Reverse of {tbl} changes",
+                    "description": f"Alter table {tbl}",
                 })
 
         return ops

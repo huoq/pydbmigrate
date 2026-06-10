@@ -18,7 +18,7 @@ class JSONSeeder(BaseSeeder):
             return self._insert_batch(table, data)
 
         # 尝试从 JSON 文件加载
-        filepath = self.seed_dir / "%s.json" % table
+        filepath = self.seed_dir / f"{table}.json"
         if filepath.exists():
             with open(str(filepath), "r", encoding="utf-8") as f:
                 data = json.load(f)
@@ -29,7 +29,7 @@ class JSONSeeder(BaseSeeder):
                 with open(str(alt), "r", encoding="utf-8") as f:
                     data = json.load(f)
             else:
-                raise FileNotFoundError("No data for table %s" % table)
+                raise FileNotFoundError(f"No data for table {table}")
 
         if isinstance(data, list):
             return self._insert_batch(table, data)
@@ -37,7 +37,7 @@ class JSONSeeder(BaseSeeder):
             # support { "rows": [...], "table": "..." }
             return self._insert_batch(data.get("table", table), data["rows"])
         else:
-            raise ValueError("Unexpected JSON format for table %s" % table)
+            raise ValueError(f"Unexpected JSON format for table {table}")
 
     def truncate(self, table: str, **kwargs) -> None:
         self._safe_truncate(table)

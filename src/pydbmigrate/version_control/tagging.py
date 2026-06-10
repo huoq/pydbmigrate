@@ -19,7 +19,7 @@ class TagManager:
         """Add a tag to a specific migration version."""
         tags = self._load_tags()
         if tag_name in tags:
-            raise ValueError("Tag '%s' already exists (pointing to %s)" % (tag_name, tags[tag_name]))
+            raise ValueError(f"Tag '{tag_name}' already exists (pointing to {tags[tag_name]})")
 
         tags[tag_name] = {
             "version": version,
@@ -27,13 +27,13 @@ class TagManager:
             "message": message or "",
         }
         self._save_tags(tags)
-        print("Tagged %s as '%s'" % (version, tag_name))
+        print(f"Tagged {version} as '{tag_name}'")
 
     def remove_tag(self, tag_name: str) -> None:
         """Remove a tag."""
         tags = self._load_tags()
         if tag_name not in tags:
-            raise KeyError("Tag '%s' not found" % tag_name)
+            raise KeyError(f"Tag '{tag_name}' not found")
         del tags[tag_name]
         self._save_tags(tags)
 

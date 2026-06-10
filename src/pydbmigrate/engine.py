@@ -1,72 +1,35 @@
-import os
-import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from .migration import Migration
-
-# from .backends import get_backend  # 后面考虑用 backend factory 替换硬编码
-
-
-def _adapt_datetime(dt: datetime) -> str:
-    return dt.isoformat()
-
-
-sqlite3.register_adapter(datetime, _adapt_datetime)
+from .backends import get_backend, BaseBackend
 
 
 class MigrationEngine:
     def __init__(self, dsn: str, migrations_dir: str = "./migrations"):
         self.dsn = dsn
         self.migrations_dir = Path(migrations_dir)
-        self._conn = None
+        self._backend: Optional[BaseBackend] = None
 
-    def _connect(self):
-        if self._conn is not None:
-            return self._conn
-
-        if self.dsn.startswith("sqlite:///"):
-            db_path = self.dsn[len("sqlite:///"):]
-            self._conn = sqlite3.connect(db_path)
-            self._conn.row_factory = sqlite3.Row
-        elif self.dsn.startswith("postgresql://") or self.dsn.startswith("postgres://"):
-            import psycopg2
-            self._conn = psycopg2.connect(self.dsn)
-        else:
-            raise ValueError(f"Unsupported DSN: {self.dsn}")
-
-        return self._conn
+    def _get_backend(self) -> BaseBackend:
+        if self._backend is not None:
+            return self._backend
+        self._backend = get_backend(self.dsn)
+        self._backend.connect()
+        return self._backend
 
     # HACK: SQLite 不支持 ALTER COLUMN，用了重建表的变通方案
     # 后续如果加 ALTER COLUMN 支持，需要判断 backend 类型分别处理
     def _ensure_migrations_table(self):
-        conn = self._connect()
-        if self.dsn.startswith("sqlite:///"):
-            conn.execute(
-                "CREATE TABLE IF NOT EXISTS _migrations ("
-                "version TEXT PRIMARY KEY,"
-                "name TEXT NOT NULL,"
-                "applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP"
-                ")"
-            )
-            conn.commit()
-        else:
-            cur = conn.cursor()
-            cur.execute(
-                "CREATE TABLE IF NOT EXISTS _migrations ("
-                "version TEXT PRIMARY KEY,"
-                "name TEXT NOT NULL,"
-                "applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP"
-                ")"
-            )
-            conn.commit()
-            cur.close()
+        backend = self._get_backend()
+        backend.ensure_migrations_table()
 
     def _get_applied_versions(self) -> set[str]:
-        conn = self._connect()
-        cur = conn.execute("SELECT version FROM _migrations ORDER BY version")
-        return {row["version"] for row in cur.fetchall()}
+        backend = self._get_backend()
+        if not backend.table_exists("_migrations"):
+            return set()
+        return backend.get_applied_versions()
 
     def _load_migrations(self) -> list[Migration]:
         if not self.migrations_dir.exists():
@@ -82,21 +45,15 @@ class MigrationEngine:
 
     def init(self):
         self.migrations_dir.mkdir(parents=True, exist_ok=True)
-        self._connect()
+        self._get_backend()
         self._ensure_migrations_table()
 
     def pending(self) -> list[Migration]:
         applied = self._get_applied_versions()
         return [m for m in self._load_migrations() if m.version not in applied]
 
-    # def _batch_up(self, migrations):
-    #     """批量应用迁移（未完成）"""
-    #     for m in migrations:
-    #         print("  ->", m.filename)
-    #         self._apply_migration(m)
-
     def up(self, dry_run: bool = False) -> list[Migration]:
-        conn = self._connect()
+        backend = self._get_backend()
         applied_versions = self._get_applied_versions()
         migrations = self._load_migrations()
         applied = []
@@ -113,19 +70,13 @@ class MigrationEngine:
                 print()
             else:
                 print(f"Applying {m.filename}...")
-                cur = conn.cursor()
                 try:
-                    cur.execute(m.up_sql)
-                    cur.execute(
-                        "INSERT OR REPLACE INTO _migrations (version, name, applied_at) VALUES (?, ?, ?)",
-                        (m.version, m.name, datetime.now(timezone.utc)),
-                    )
-                    conn.commit()
+                    backend.execute_script(m.up_sql)
+                    backend.upsert_migration(m.version, m.name, datetime.now(timezone.utc))
+                    backend.commit()
                 except Exception as e:
-                    conn.rollback()
+                    backend.rollback()
                     raise RuntimeError(f"Failed to apply {m.filename}: {e}") from e
-                finally:
-                    cur.close()
 
             applied.append(m)
             applied_versions.add(m.version)
@@ -133,7 +84,7 @@ class MigrationEngine:
         return applied
 
     def down(self, steps: int = 1, dry_run: bool = False) -> list[Migration]:
-        conn = self._connect()
+        backend = self._get_backend()
         applied_versions = self._get_applied_versions()
         migrations = self._load_migrations()
         to_revert = [m for m in migrations if m.version in applied_versions][-steps:]
@@ -149,16 +100,13 @@ class MigrationEngine:
                 print()
             else:
                 print(f"Reverting {m.filename}...")
-                cur = conn.cursor()
                 try:
-                    cur.execute(m.down_sql)
-                    cur.execute("DELETE FROM _migrations WHERE version = ? AND name = ?", (m.version, m.name))
-                    conn.commit()
+                    backend.execute_script(m.down_sql)
+                    backend.delete_migration(m.version, m.name)
+                    backend.commit()
                 except Exception as e:
-                    conn.rollback()
+                    backend.rollback()
                     raise RuntimeError(f"Failed to revert {m.filename}: {e}") from e
-                finally:
-                    cur.close()
 
             reverted.append(m)
 
@@ -186,9 +134,9 @@ class MigrationEngine:
         return applied
 
     def close(self):
-        if self._conn:
-            self._conn.close()
-            self._conn = None
+        if self._backend:
+            self._backend.close()
+            self._backend = None
 
     def get_migration_by_version(self, version: str) -> Optional[Migration]:
         """Get a specific migration by version string."""
@@ -199,11 +147,12 @@ class MigrationEngine:
 
     def get_latest_applied(self) -> Optional[Migration]:
         """Get the most recently applied migration."""
-        conn = self._connect()
-        cur = conn.execute("SELECT version, name FROM _migrations ORDER BY applied_at DESC LIMIT 1")
+        backend = self._get_backend()
+        cur = backend.execute("SELECT version, name FROM _migrations ORDER BY applied_at DESC LIMIT 1")
         row = cur.fetchone()
         if row:
-            return self.get_migration_by_version(row["version"])
+            version = row["version"] if isinstance(row, dict) or hasattr(row, "keys") else row[0]
+            return self.get_migration_by_version(version)
         return None
 
     def has_pending(self) -> bool:
@@ -224,25 +173,19 @@ class MigrationEngine:
         return self._apply_migration(pending[0], dry_run=dry_run)
 
     def _apply_migration(self, m: Migration, dry_run: bool = False) -> Migration:
-        conn = self._connect()
+        backend = self._get_backend()
         if dry_run:
-            print("-- (dry-run) applying %s" % m.filename)
+            print(f"-- (dry-run) applying {m.filename}")
             print(m.up_sql)
         else:
-            print("Applying %s..." % m.filename)
-            cur = conn.cursor()
+            print(f"Applying {m.filename}...")
             try:
-                cur.execute(m.up_sql)
-                cur.execute(
-                    "INSERT OR REPLACE INTO _migrations (version, name, applied_at) VALUES (?, ?, ?)",
-                    (m.version, m.name, datetime.now(timezone.utc)),
-                )
-                conn.commit()
+                backend.execute_script(m.up_sql)
+                backend.upsert_migration(m.version, m.name, datetime.now(timezone.utc))
+                backend.commit()
             except Exception as e:
-                conn.rollback()
-                raise RuntimeError("Failed to apply %s: %s" % (m.filename, e)) from e
-            finally:
-                cur.close()
+                backend.rollback()
+                raise RuntimeError(f"Failed to apply {m.filename}: {e}") from e
         return m
 
     def rebase(self, target_version: str) -> None:
@@ -262,18 +205,15 @@ class MigrationEngine:
             self._apply_migration(m)
 
     def _revert_migration(self, m: Migration) -> Migration:
-        conn = self._connect()
-        print("Reverting %s..." % m.filename)
-        cur = conn.cursor()
+        backend = self._get_backend()
+        print(f"Reverting {m.filename}...")
         try:
-            cur.execute(m.down_sql)
-            cur.execute("DELETE FROM _migrations WHERE version = ? AND name = ?", (m.version, m.name))
-            conn.commit()
+            backend.execute_script(m.down_sql)
+            backend.delete_migration(m.version, m.name)
+            backend.commit()
         except Exception as e:
-            conn.rollback()
-            raise RuntimeError("Failed to revert %s: %s" % (m.filename, e)) from e
-        finally:
-            cur.close()
+            backend.rollback()
+            raise RuntimeError(f"Failed to revert {m.filename}: {e}") from e
         return m
 
     def get_applied_migrations(self) -> List[Migration]:
@@ -329,10 +269,14 @@ class MigrationEngine:
         total = len(all_migrations)
         applied_count = len(applied)
         pending_count = total - applied_count
+
+        backend = self._get_backend()
+        db_type = type(backend).__name__.replace("Backend", "").lower()
+
         return {
             "total": total,
             "applied": applied_count,
             "pending": pending_count,
             "directory": str(self.migrations_dir),
-            "database_type": "sqlite" if self.dsn.startswith("sqlite") else "postgresql",
+            "database_type": db_type,
         }

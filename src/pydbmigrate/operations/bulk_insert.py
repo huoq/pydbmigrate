@@ -24,18 +24,16 @@ class BulkInsertOperation(BaseOperation):
                     vals.append("NULL")
                 elif isinstance(v, str):
                     escaped = v.replace("'", "''")
-                    vals.append("'%s'" % escaped)
+                    vals.append(f"'{escaped}'")
                 elif isinstance(v, bool):
                     vals.append("1" if v else "0")
                 else:
                     vals.append(str(v))
-            values_lines.append("(%s)" % ", ".join(vals))
+            values_lines.append(f"({', '.join(vals)})")
 
-        return "INSERT INTO %s (%s) VALUES\n%s;" % (
-            self.table,
-            ", ".join(cols),
-            ",\n".join(values_lines),
-        )
+        cols_str = ", ".join(cols)
+        values_str = ",\n".join(values_lines)
+        return f"INSERT INTO {self.table} ({cols_str}) VALUES\n{values_str};"
 
     def down_sql(self, dialect: str = "sqlite") -> str:
-        return "-- DELETE FROM %s WHERE ... (reverse not generated)" % self.table
+        return f"-- DELETE FROM {self.table} WHERE ... (reverse not generated)"

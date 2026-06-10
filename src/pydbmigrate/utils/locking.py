@@ -43,7 +43,7 @@ class MigrationLock:
                 return True
             except OSError as e:
                 if e.errno != errno.EEXIST:
-                    raise LockError("Lock error: %s" % e)
+                    raise LockError(f"Lock error: {e}")
                 time.sleep(0.5)
         return False
 
@@ -58,7 +58,7 @@ class MigrationLock:
 
     def __enter__(self):
         if not self.acquire():
-            raise LockError("Could not acquire lock within %d seconds" % self._timeout)
+            raise LockError(f"Could not acquire lock within {self._timeout} seconds")
         return self
 
     def __exit__(self, *args):

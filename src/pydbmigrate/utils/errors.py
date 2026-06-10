@@ -76,14 +76,14 @@ def safe_execute(func: Callable, *args, default: Any = None, **kwargs) -> Any:
 def format_error_detail(error: Exception, include_traceback: bool = False) -> str:
     """格式化错误信息"""
     parts = [
-        "Error: %s" % error,
-        "Type: %s" % type(error).__name__,
+        f"Error: {error}",
+        f"Type: {type(error).__name__}",
     ]
     if isinstance(error, MigrationError):
         if error.migration_version:
-            parts.append("Migration: %s" % error.migration_version)
+            parts.append(f"Migration: {error.migration_version}")
         if error.sql:
-            parts.append("SQL: %s" % error.sql[:200])
+            parts.append(f"SQL: {error.sql[:200]}")
     if include_traceback:
         parts.append(traceback.format_exc())
     return "\n".join(parts)
@@ -96,7 +96,7 @@ def error_summary(errors: List[Exception]) -> str:
     for err in errors:
         name = type(err).__name__
         by_type[name] = by_type.get(name, 0) + 1
-    parts = ["%d error(s) occurred:" % total]
+    parts = [f"{total} error(s) occurred:"]
     for name, count in sorted(by_type.items(), key=lambda x: -x[1]):
-        parts.append("  %s: %d" % (name, count))
+        parts.append(f"  {name}: {count}")
     return "\n".join(parts)

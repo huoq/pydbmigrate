@@ -53,10 +53,10 @@ DROP TABLE example;
         migrations_path.mkdir(parents=True, exist_ok=True)
 
         filepath = migrations_path / filename
-        content = "-- %s\n-- UP\n%s\n\n-- DOWN\n%s\n" % (filename, up_sql, down_sql)
+        content = f"-- {filename}\n-- UP\n{up_sql}\n\n-- DOWN\n{down_sql}\n"
         filepath.write_text(content, encoding="utf-8")
 
-        print("Created %s" % filepath)
+        print(f"Created {filepath}")
         return str(filepath)
 
     @classmethod

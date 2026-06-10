@@ -52,12 +52,10 @@ class ProgressTracker:
             rate = self.current / elapsed if elapsed > 0 else 0
             if rate > 0:
                 remaining = (self.total - self.current) / rate
-                eta = " ETA: %.1fs" % remaining
+                eta = f" ETA: {remaining:.1f}s"
 
         sys.stdout.write(
-            "\r%s: |%s| %d/%d (%.1f%%)%s   " % (
-                self.description, bar, self.current, self.total, pct, eta,
-            )
+            f"\r{self.description}: |{bar}| {self.current}/{self.total} ({pct:.1f}%){eta}   "
         )
         sys.stdout.flush()
 
@@ -67,8 +65,8 @@ class ProgressTracker:
         self._draw()
         sys.stdout.write("\n")
         # NOTE: completed message
-        print("%s complete in %.2fs" % (self.description, elapsed))
+        print(f"{self.description} complete in {elapsed:.2f}s")
 
     def fail(self, message: str = "Failed"):
         sys.stdout.write("\n")
-        print("%s: %s" % (self.description, message))
+        print(f"{self.description}: {message}")

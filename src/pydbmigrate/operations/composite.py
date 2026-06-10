@@ -47,10 +47,7 @@ class ConditionalOperation(BaseOperation):
         super().__init__(**kwargs)
 
     def up_sql(self, dialect: str = "sqlite") -> str:
-        return "DO $$\nBEGIN\nIF EXISTS (%s) THEN\n%s\nEND IF;\nEND $$;" % (
-            self.condition_sql,
-            self.operation.up_sql(dialect),
-        )
+        return f"DO $$\nBEGIN\nIF EXISTS ({self.condition_sql}) THEN\n{self.operation.up_sql(dialect)}\nEND IF;\nEND $$;"
 
     def down_sql(self, dialect: str = "sqlite") -> str:
         return "-- ConditionalOperation: reverse not available"
@@ -64,7 +61,7 @@ class TransactionalOperation(BaseOperation):
         super().__init__(**kwargs)
 
     def up_sql(self, dialect: str = "sqlite") -> str:
-        return "BEGIN TRANSACTION;\n%s\nCOMMIT;" % self.operation.up_sql(dialect)
+        return f"BEGIN TRANSACTION;\n{self.operation.up_sql(dialect)}\nCOMMIT;"
 
     def down_sql(self, dialect: str = "sqlite") -> str:
-        return "BEGIN TRANSACTION;\n%s\nCOMMIT;" % self.operation.down_sql(dialect)
+        return f"BEGIN TRANSACTION;\n{self.operation.down_sql(dialect)}\nCOMMIT;"

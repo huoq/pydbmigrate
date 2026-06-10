@@ -21,8 +21,8 @@ class AlembicCompat:
         return {
             "version": revision[:14],
             "name": revision[15:] if len(revision) > 15 else revision,
-            "up_sql": "-- converted from Alembic revision %s" % revision,
-            "down_sql": "-- converted from Alembic revision %s" % revision,
+            "up_sql": f"-- converted from Alembic revision {revision}",
+            "down_sql": f"-- converted from Alembic revision {revision}",
         }
 
     # NOTE: this doesn't handle branching revisions
@@ -42,6 +42,6 @@ class AlembicCompat:
 
             alembic_cfg = Config(self.cfg_path or "alembic.ini")
             alembic_revision(alembic_cfg, message=message, autogenerate=True)
-            return "Alembic migration generated for: %s" % message
+            return f"Alembic migration generated for: {message}"
         except ImportError:
             raise RuntimeError("alembic is required for this operation")

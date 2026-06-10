@@ -16,8 +16,8 @@ class TestEngine:
             engine.init()
 
             assert migrations_dir.exists()
-            conn = engine._connect()
-            cur = conn.execute(
+            backend = engine._get_backend()
+            cur = backend.execute(
                 "SELECT name FROM sqlite_master WHERE type='table' AND name='_migrations'"
             )
             assert cur.fetchone() is not None

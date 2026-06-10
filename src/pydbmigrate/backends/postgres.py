@@ -1,5 +1,6 @@
+from datetime import datetime
 from logging import getLogger
-from typing import Any, Dict, List, Optional
+from typing import Any, List, Optional
 from .base import BaseBackend
 
 logger = getLogger(__name__)
@@ -22,7 +23,7 @@ class PostgresBackend(BaseBackend):
         except ImportError:
             raise RuntimeError("psycopg2 is required for PostgreSQL support")
 
-    def execute(self, sql: str, params: Optional[dict] = None) -> Any:
+    def execute(self, sql: str, params: Optional[Any] = None) -> Any:
         conn = self.connect()
         cur = conn.cursor()
         try:
@@ -32,7 +33,7 @@ class PostgresBackend(BaseBackend):
                 cur.execute(sql)
             return cur
         except Exception as e:
-            logger.error("Failed to execute SQL: %s", e)
+            logger.error(f"Failed to execute SQL: {e}")
             # HACK: we should probably clean up the cursor here
             raise
 
@@ -86,5 +87,19 @@ class PostgresBackend(BaseBackend):
 
     def create_schema(self) -> None:
         if self._schema != "public":
-            self.execute("CREATE SCHEMA IF NOT EXISTS %s" % self._schema)
+            from psycopg2 import sql as psql
+            self.execute(psql.SQL("CREATE SCHEMA IF NOT EXISTS {}").format(psql.Identifier(self._schema)))
             self.commit()
+
+    def upsert_migration(self, version: str, name: str, applied_at: datetime) -> None:
+        self.execute(
+            "INSERT INTO _migrations (version, name, applied_at) VALUES (%s, %s, %s) "
+            "ON CONFLICT (version) DO UPDATE SET name = EXCLUDED.name, applied_at = EXCLUDED.applied_at",
+            (version, name, applied_at),
+        )
+
+    def delete_migration(self, version: str, name: str) -> None:
+        self.execute(
+            "DELETE FROM _migrations WHERE version = %s AND name = %s",
+            (version, name),
+        )

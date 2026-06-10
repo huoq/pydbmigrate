@@ -2,11 +2,9 @@
 SQLite backend implementation.
 Extends the existing SQLite support with more features.
 """
-import os
 import sqlite3
 from datetime import datetime
-import pathlib
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, List, Optional
 
 from .base import BaseBackend
 
@@ -42,7 +40,7 @@ class SQLiteBackend(BaseBackend):
         self._conn.execute("PRAGMA foreign_keys=ON")
         return self._conn
 
-    def execute(self, sql: str, params: Optional[dict] = None) -> sqlite3.Cursor:
+    def execute(self, sql: str, params: Optional[Any] = None) -> sqlite3.Cursor:
         conn = self.connect()
         if params:
             return conn.execute(sql, params)
@@ -70,8 +68,9 @@ class SQLiteBackend(BaseBackend):
 
     def get_columns(self, table_name: str) -> List[dict]:
         conn = self.connect()
-        # NOTE: using PRAGMA table_info instead of information_schema
-        cur = conn.execute("PRAGMA table_info(%s)" % table_name)
+        # NOTE: PRAGMA doesn't support parameterized queries, so we validate the name
+        safe_name = table_name.replace('"', '""')
+        cur = conn.execute(f'PRAGMA table_info("{safe_name}")')
         columns = []
         for row in cur.fetchall():
             columns.append({
@@ -85,7 +84,8 @@ class SQLiteBackend(BaseBackend):
 
     def get_indexes(self, table_name: str) -> List[dict]:
         conn = self.connect()
-        cur = conn.execute("PRAGMA index_list(%s)" % table_name)
+        safe_name = table_name.replace('"', '""')
+        cur = conn.execute(f'PRAGMA index_list("{safe_name}")')
         indexes = []
         for row in cur.fetchall():
             indexes.append({
@@ -97,9 +97,25 @@ class SQLiteBackend(BaseBackend):
     def supports_transactions(self) -> bool:
         return True
 
+    def upsert_migration(self, version: str, name: str, applied_at: datetime) -> None:
+        self.execute(
+            "INSERT OR REPLACE INTO _migrations (version, name, applied_at) VALUES (?, ?, ?)",
+            (version, name, applied_at),
+        )
+
+    def delete_migration(self, version: str, name: str) -> None:
+        self.execute(
+            "DELETE FROM _migrations WHERE version = ? AND name = ?",
+            (version, name),
+        )
+
+    def get_applied_versions(self) -> set[str]:
+        cur = self.execute("SELECT version FROM _migrations ORDER BY version")
+        return {row["version"] for row in cur.fetchall()}
+
     def vacuum(self) -> None:
         conn = self.connect()
         conn.execute("VACUUM")
 
     def __repr__(self):
-        return "<SQLiteBackend path=%s>" % self._parse_dsn()
+        return f"<SQLiteBackend path={self._parse_dsn()}>"

@@ -17,12 +17,12 @@ class AlterTableOperation(BaseOperation):
     def up_sql(self, dialect: str = "sqlite") -> str:
         stmts = []
         for action in self.actions:
-            stmts.append("ALTER TABLE %s %s;" % (self.table_name, action))
+            stmts.append(f"ALTER TABLE {self.table_name} {action};")
         return "\n".join(stmts)
 
     def down_sql(self, dialect: str = "sqlite") -> str:
         # TODO: implement reverse actions
-        return "-- ALTER TABLE %s reverse not implemented" % self.table_name
+        return f"-- ALTER TABLE {self.table_name} reverse not implemented"
 
 
 class RenameTableOperation(BaseOperation):
@@ -32,7 +32,7 @@ class RenameTableOperation(BaseOperation):
         super().__init__(old_name=old_name, new_name=new_name, **kwargs)
 
     def up_sql(self, dialect: str = "sqlite") -> str:
-        return "ALTER TABLE %s RENAME TO %s;" % (self.old_name, self.new_name)
+        return f"ALTER TABLE {self.old_name} RENAME TO {self.new_name};"
 
     def down_sql(self, dialect: str = "sqlite") -> str:
-        return "ALTER TABLE %s RENAME TO %s;" % (self.new_name, self.old_name)
+        return f"ALTER TABLE {self.new_name} RENAME TO {self.old_name};"

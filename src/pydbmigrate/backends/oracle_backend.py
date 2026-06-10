@@ -1,7 +1,8 @@
 """
 Oracle backend using cx_Oracle.
 """
-from typing import Any, Dict, List, Optional
+from datetime import datetime
+from typing import Any, List, Optional
 
 from .base import BaseBackend
 
@@ -29,7 +30,7 @@ class OracleBackend(BaseBackend):
         except ImportError:
             raise RuntimeError("cx_Oracle is required for Oracle support")
 
-    def execute(self, sql: str, params: Optional[dict] = None) -> Any:
+    def execute(self, sql: str, params: Optional[Any] = None) -> Any:
         conn = self.connect()
         cur = conn.cursor()
         try:
@@ -83,5 +84,24 @@ class OracleBackend(BaseBackend):
         return cols
 
     def get_sequence_value(self, sequence_name: str) -> int:
-        cur = self.execute("SELECT %s.NEXTVAL FROM DUAL" % sequence_name)
+        import re
+        if not re.match(r'^[A-Za-z_][A-Za-z0-9_]*$', sequence_name):
+            raise ValueError(f"Invalid sequence name: {sequence_name}")
+        cur = self.execute(f"SELECT {sequence_name}.NEXTVAL FROM DUAL")
         return cur.fetchone()[0]
+
+    def upsert_migration(self, version: str, name: str, applied_at: datetime) -> None:
+        self.execute(
+            "MERGE INTO _migrations target "
+            "USING (SELECT :ver AS version, :nm AS name, :ts AS applied_at FROM DUAL) source "
+            "ON (target.version = source.version) "
+            "WHEN MATCHED THEN UPDATE SET name = source.name, applied_at = source.applied_at "
+            "WHEN NOT MATCHED THEN INSERT (version, name, applied_at) VALUES (source.version, source.name, source.applied_at)",
+            {"ver": version, "nm": name, "ts": applied_at},
+        )
+
+    def delete_migration(self, version: str, name: str) -> None:
+        self.execute(
+            "DELETE FROM _migrations WHERE version = :ver AND name = :nm",
+            {"ver": version, "nm": name},
+        )

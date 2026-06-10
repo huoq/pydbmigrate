@@ -4,7 +4,8 @@ MSSQL (SQL Server) backend using pyodbc.
 This backend supports both Windows and Linux ODBC configurations.
 """
 import logging
-from typing import Any, Dict, List, Optional
+from datetime import datetime
+from typing import Any, List, Optional
 
 from .base import BaseBackend
 
@@ -38,7 +39,7 @@ class MSSQLBackend(BaseBackend):
             msg = "pyodbc is required for MSSQL support"
             raise RuntimeError(msg)
 
-    def execute(self, sql: str, params: Optional[dict] = None) -> Any:
+    def execute(self, sql: str, params: Optional[Any] = None) -> Any:
         conn = self.connect()
         cur = conn.cursor()
         try:
@@ -65,7 +66,7 @@ class MSSQLBackend(BaseBackend):
             try:
                 self._conn.commit()
             except Exception as e:
-                logger.warning("commit failed: %s", e)
+                logger.warning(f"commit failed: {e}")
 
     def rollback(self) -> None:
         if self._conn:
@@ -97,3 +98,19 @@ class MSSQLBackend(BaseBackend):
                 "default": str(row[3]) if row[3] else None,
             })
         return cols
+
+    def upsert_migration(self, version: str, name: str, applied_at: datetime) -> None:
+        self.execute(
+            "MERGE _migrations AS target "
+            "USING (SELECT ? AS version, ? AS name, ? AS applied_at) AS source "
+            "ON target.version = source.version "
+            "WHEN MATCHED THEN UPDATE SET name = source.name, applied_at = source.applied_at "
+            "WHEN NOT MATCHED THEN INSERT (version, name, applied_at) VALUES (source.version, source.name, source.applied_at);",
+            (version, name, applied_at),
+        )
+
+    def delete_migration(self, version: str, name: str) -> None:
+        self.execute(
+            "DELETE FROM _migrations WHERE version = ? AND name = ?",
+            (version, name),
+        )

@@ -26,7 +26,7 @@ class MigrationRepo:
         gitkeep = self.path / ".gitkeep"
         if not gitkeep.exists():
             gitkeep.write_text("")
-        print("Initialized migration repository at %s" % self.path)
+        print(f"Initialized migration repository at {self.path}")
 
     def exists(self) -> bool:
         return self.path.exists() and self.path.is_dir()
@@ -46,7 +46,7 @@ class MigrationRepo:
         """Validate the repository and return list of issues."""
         issues = []
         if not self.exists():
-            issues.append("Repository does not exist at %s" % self.path)
+            issues.append(f"Repository does not exist at {self.path}")
             return issues
 
         seen_versions = {}
@@ -54,12 +54,10 @@ class MigrationRepo:
             try:
                 m = Migration.from_file(f)
                 if m.version in seen_versions:
-                    issues.append("Duplicate version: %s (%s and %s)" % (
-                        m.version, f.name, seen_versions[m.version],
-                    ))
+                    issues.append(f"Duplicate version: {m.version} ({f.name} and {seen_versions[m.version]})")
                 seen_versions[m.version] = f.name
             except ValueError as e:
-                issues.append("Invalid migration file: %s - %s" % (f.name, e))
+                issues.append(f"Invalid migration file: {f.name} - {e}")
 
         return issues
 

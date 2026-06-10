@@ -67,4 +67,4 @@ class MergeResolver:
     def resolve_conflict(self, version: str, resolution: str) -> None:
         """Record a manual resolution for a conflict."""
         self.conflicts = [c for c in self.conflicts if c["version"] != version]
-        print("Resolved conflict for version %s: %s" % (version, resolution))
+        print(f"Resolved conflict for version {version}: {resolution}")

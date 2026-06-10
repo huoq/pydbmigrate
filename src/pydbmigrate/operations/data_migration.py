@@ -28,10 +28,10 @@ class CopyColumnData(BaseOperation):
         super().__init__(table=table, from_col=from_col, to_col=to_col, **kwargs)
 
     def up_sql(self, dialect: str = "sqlite") -> str:
-        return "UPDATE %s SET %s = %s;" % (self.table, self.to_col, self.from_col)
+        return f"UPDATE {self.table} SET {self.to_col} = {self.from_col};"
 
     def down_sql(self, dialect: str = "sqlite") -> str:
-        return "UPDATE %s SET %s = %s;" % (self.table, self.from_col, self.to_col)
+        return f"UPDATE {self.table} SET {self.from_col} = {self.to_col};"
 
 
 class BulkInsertOperation(BaseOperation):
@@ -48,14 +48,18 @@ class BulkInsertOperation(BaseOperation):
         placeholders = ", ".join(["?"] * len(cols))
         values = []
         for row in self.rows:
-            formatted = ", ".join(
-                "'%s'" % str(v).replace("'", "''") if isinstance(v, str) else str(v)
-                for v in row.values()
-            )
-            values.append("(%s)" % formatted)
-        return "INSERT INTO %s (%s) VALUES\n%s;" % (
-            self.table, ", ".join(cols), ",\n".join(values),
-        )
+            parts = []
+            for v in row.values():
+                if isinstance(v, str):
+                    escaped = str(v).replace("'", "''")
+                    parts.append(f"'{escaped}'")
+                else:
+                    parts.append(str(v))
+            formatted = ", ".join(parts)
+            values.append(f"({formatted})")
+        cols_str = ", ".join(cols)
+        values_str = ",\n".join(values)
+        return f"INSERT INTO {self.table} ({cols_str}) VALUES\n{values_str};"
 
     def down_sql(self, dialect: str = "sqlite") -> str:
-        return "-- DELETE FROM %s WHERE ... (reverse not generated)" % self.table
+        return f"-- DELETE FROM {self.table} WHERE ... (reverse not generated)"

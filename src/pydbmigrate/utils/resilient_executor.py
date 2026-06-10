@@ -48,7 +48,7 @@ class ResilientExecutor:
                     continue
                 raise
 
-        raise RuntimeError("Failed after %d retries: %s" % (self.config.max_retries, last_error))
+        raise RuntimeError(f"Failed after {self.config.max_retries} retries: {last_error}")
 
     def _is_retryable(self, error: Exception) -> bool:
         """判断错误是否可重试"""

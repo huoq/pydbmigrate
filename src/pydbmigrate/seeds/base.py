@@ -28,7 +28,7 @@ class BaseSeeder(ABC):
             return 0
         cols = list(rows[0].keys())
         placeholders = ", ".join(["?"] * len(cols))
-        sql = "INSERT INTO %s (%s) VALUES (%s)" % (table, ", ".join(cols), placeholders)
+        sql = f"INSERT INTO {table} ({', '.join(cols)}) VALUES ({placeholders})"
         params = [tuple(r[c] for c in cols) for r in rows]
         self.backend.execute_many(sql, params)
         self.backend.commit()
@@ -37,9 +37,9 @@ class BaseSeeder(ABC):
     # HACK: truncate may fail on tables with foreign keys
     def _safe_truncate(self, table: str):
         try:
-            self.backend.execute("DELETE FROM %s" % table)
+            self.backend.execute(f"DELETE FROM {table}")
             self.backend.commit()
         except Exception:
             self.backend.rollback()
-            self.backend.execute("DELETE FROM %s" % table)
+            self.backend.execute(f"DELETE FROM {table}")
             self.backend.commit()

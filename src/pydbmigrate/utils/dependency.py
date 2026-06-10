@@ -34,7 +34,7 @@ class DependencyResolver:
 
         def dfs(node: str, path: Set[str]):
             if node in path:
-                raise ValueError("Circular dependency detected: %s" % node)
+                raise ValueError(f"Circular dependency detected: {node}")
             if node in visited:
                 return
             path.add(node)
@@ -86,4 +86,4 @@ class DependencyResolver:
         return result
 
     def __repr__(self):
-        return "<DependencyResolver nodes=%d>" % len(self._graph)
+        return f"<DependencyResolver nodes={len(self._graph)}>"

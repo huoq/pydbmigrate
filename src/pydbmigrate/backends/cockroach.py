@@ -3,7 +3,8 @@ CockroachDB backend.
 
 CockroachDB is wire-compatible with PostgreSQL, but has some differences.
 """
-from typing import Any, Dict, List, Optional
+from datetime import datetime
+from typing import Any, List, Optional
 
 from .base import BaseBackend
 
@@ -26,7 +27,7 @@ class CockroachBackend(BaseBackend):
         except ImportError:
             raise RuntimeError("psycopg2 is required for CockroachDB support")
 
-    def execute(self, sql: str, params: Optional[dict] = None) -> Any:
+    def execute(self, sql: str, params: Optional[Any] = None) -> Any:
         conn = self.connect()
         cur = conn.cursor()
         try:
@@ -56,7 +57,7 @@ class CockroachBackend(BaseBackend):
 
     def table_exists(self, table_name: str) -> bool:
         cur = self.execute(
-            "SELECT EXISTS(SELECT 1 FROM information_schema.tables WHERE table_name = $1)",
+            "SELECT EXISTS(SELECT 1 FROM information_schema.tables WHERE table_name = %s)",
             (table_name,),
         )
         return cur.fetchone()[0]
@@ -65,7 +66,7 @@ class CockroachBackend(BaseBackend):
         sql = """
             SELECT column_name, data_type, is_nullable, column_default
             FROM information_schema.columns
-            WHERE table_name = $1
+            WHERE table_name = %s
             ORDER BY ordinal_position
         """
         cur = self.execute(sql, (table_name,))
@@ -83,3 +84,16 @@ class CockroachBackend(BaseBackend):
     def is_retryable_error(self, err: Exception) -> bool:
         msg = str(err)
         return "restart transaction" in msg or "retry" in msg
+
+    def upsert_migration(self, version: str, name: str, applied_at: datetime) -> None:
+        self.execute(
+            "INSERT INTO _migrations (version, name, applied_at) VALUES (%s, %s, %s) "
+            "ON CONFLICT (version) DO UPDATE SET name = EXCLUDED.name, applied_at = EXCLUDED.applied_at",
+            (version, name, applied_at),
+        )
+
+    def delete_migration(self, version: str, name: str) -> None:
+        self.execute(
+            "DELETE FROM _migrations WHERE version = %s AND name = %s",
+            (version, name),
+        )

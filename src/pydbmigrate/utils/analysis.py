@@ -109,7 +109,7 @@ class SchemaInspector:
             "SERIAL": "Auto-incrementing integer",
         }
         base = sql_type.upper().split("(")[0]
-        return type_map.get(base, "Unknown type: %s" % sql_type)
+        return type_map.get(base, f"Unknown type: {sql_type}")
 
     @staticmethod
     def is_string_type(sql_type: str) -> bool:

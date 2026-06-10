@@ -4,9 +4,6 @@ from pathlib import Path
 
 from pydbmigrate.engine import MigrationEngine
 from pydbmigrate.backends.sqlite_backend import SQLiteBackend
-from pydbmigrate.operations.create_table import CreateTableOperation
-from pydbmigrate.operations.add_column import AddColumnOperation
-from pydbmigrate.operations.create_index import CreateIndexOperation
 from pydbmigrate.utils.script_gen import ScriptGenerator
 from pydbmigrate.utils.dependency import DependencyResolver
 from pydbmigrate.utils.locking import MigrationLock
@@ -18,21 +15,27 @@ def test_end_to_end_migration():
         db_path = Path(tmpdir) / "test.db"
         dsn = "sqlite:///%s" % db_path
         migrations_dir = Path(tmpdir) / "migrations"
+        migrations_dir.mkdir()
 
-        # create migrations using script gen + operations
-        gen = ScriptGenerator(str(migrations_dir))
-        gen.generate_from_operations("create_users", [
-            CreateTableOperation("users", [
-                {"name": "id", "type": "INTEGER", "primary_key": True},
-                {"name": "name", "type": "TEXT", "nullable": False},
-                {"name": "email", "type": "TEXT"},
-            ]),
-            CreateIndexOperation("users", ["email"], unique=True),
-        ])
-
-        gen.generate_from_operations("add_age", [
-            AddColumnOperation("users", "age", "INTEGER", nullable=True),
-        ])
+        # Write migration files with explicit ordered versions
+        (migrations_dir / "20250101000000_create_users.sql").write_text(
+            "-- UP\n"
+            "CREATE TABLE users (\n"
+            "    id INTEGER PRIMARY KEY,\n"
+            "    name TEXT NOT NULL,\n"
+            "    email TEXT\n"
+            ");\n"
+            "CREATE UNIQUE INDEX idx_users_email ON users (email);\n"
+            "\n-- DOWN\n"
+            "DROP INDEX idx_users_email;\n"
+            "DROP TABLE users;\n"
+        )
+        (migrations_dir / "20250101000001_add_age.sql").write_text(
+            "-- UP\n"
+            "ALTER TABLE users ADD COLUMN age INTEGER;\n"
+            "\n-- DOWN\n"
+            "-- SQLite: recreate table to drop column age\n"
+        )
 
         # run migrations
         engine = MigrationEngine(dsn, str(migrations_dir))

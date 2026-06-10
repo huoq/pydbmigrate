@@ -23,7 +23,7 @@ class ExplainAnalyzeOperation(RawSQLOperation):
     # TODO: make this actually capture output
 
     def __init__(self, query: str, **kwargs):
-        explain_sql = "EXPLAIN ANALYZE %s" % query
+        explain_sql = f"EXPLAIN ANALYZE {query}"
         super().__init__(up=explain_sql, **kwargs)
 
 

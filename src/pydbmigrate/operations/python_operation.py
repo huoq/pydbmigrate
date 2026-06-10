@@ -44,13 +44,13 @@ class ScriptOperation(PythonOperation):
         up_fn = getattr(module, function_name, None)
         down_fn = getattr(module, "rollback", None)
         if up_fn is None:
-            raise ValueError("Script %s has no function '%s'" % (script_path, function_name))
+            raise ValueError(f"Script {script_path} has no function '{function_name}'")
         super().__init__(up_fn=up_fn, down_fn=down_fn, script_path=script_path, **kwargs)
 
     def _load_script(self, path: str):
         path = Path(path)
         if not path.exists():
-            raise FileNotFoundError("Script not found: %s" % path)
+            raise FileNotFoundError(f"Script not found: {path}")
         spec = importlib.util.spec_from_file_location(path.stem, str(path))
         module = importlib.util.module_from_spec(spec)
         sys.modules[path.stem] = module
@@ -68,7 +68,7 @@ class DataTransformOperation(BaseOperation):
         super().__init__(table=table, **kwargs)
 
     def up_sql(self, dialect: str = "sqlite") -> str:
-        return "-- Data transform on %s" % self.table
+        return f"-- Data transform on {self.table}"
 
     def down_sql(self, dialect: str = "sqlite") -> str:
         return "-- Data transform reverse not available"

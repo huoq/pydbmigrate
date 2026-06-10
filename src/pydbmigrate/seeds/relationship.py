@@ -30,7 +30,7 @@ class RelationshipSeeder(BaseSeeder):
     def seed_child(self, table: str, parent_table: str, rows: List[Dict[str, Any]], fk_column: str) -> int:
         parent_ids = self._id_cache.get(parent_table, [])
         if not parent_ids:
-            raise ValueError("No cached IDs for parent table %s" % parent_table)
+            raise ValueError(f"No cached IDs for parent table {parent_table}")
 
         for row in rows:
             if fk_column not in row:
@@ -47,12 +47,12 @@ class RelationshipSeeder(BaseSeeder):
 
     def _fetch_ids(self, table: str) -> List[Any]:
         try:
-            cur = self.backend.execute("SELECT rowid FROM %s ORDER BY rowid" % table)
+            cur = self.backend.execute(f"SELECT rowid FROM {table} ORDER BY rowid")
             return [row[0] for row in cur.fetchall()]
         except Exception:
             # XXX: rowid might not work for all databases
             try:
-                cur = self.backend.execute("SELECT id FROM %s ORDER BY id" % table)
+                cur = self.backend.execute(f"SELECT id FROM {table} ORDER BY id")
                 return [row[0] for row in cur.fetchall()]
             except Exception:
                 return []

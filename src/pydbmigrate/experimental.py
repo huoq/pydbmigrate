@@ -14,7 +14,7 @@ class ExperimentalFeature:
     def __init__(self, enabled: bool = False):
         self.enabled = enabled
         if enabled:
-            print("[Experimental] %s is enabled" % self.__class__.__name__)
+            print(f"[Experimental] {self.__class__.__name__} is enabled")
 
     def enable(self):
         self.enabled = True
@@ -61,7 +61,7 @@ class ParallelMigrationExecutor(ExperimentalFeature):
                     future.result()
                     results.append(m.version)
                 except Exception as e:
-                    print("Migration %s failed: %s" % (m.version, e))
+                    print(f"Migration {m.version} failed: {e}")
 
         return results
 

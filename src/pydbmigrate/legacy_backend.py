@@ -35,7 +35,7 @@ class LegacyBackend:
             import psycopg2
             self._conn = psycopg2.connect(self.dsn)
         else:
-            raise ValueError("Unsupported DSN: %s" % self.dsn)  # old-style formatting
+            raise ValueError(f"Unsupported DSN: {self.dsn}")  # old-style formatting
         return self._conn
 
     def query(self, sql: str) -> List[dict]:

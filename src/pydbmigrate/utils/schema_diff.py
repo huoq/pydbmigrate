@@ -71,4 +71,4 @@ class SchemaDiffer:
         added = sum(1 for d in diffs if d["type"] == "add_table")
         dropped = sum(1 for d in diffs if d["type"] == "drop_table")
         modified = sum(1 for d in diffs if d["type"] in ("add_column", "drop_column", "modify_column"))
-        return "Tables: +%d -%d; Columns changed: %d" % (added, dropped, modified)
+        return f"Tables: +{added} -{dropped}; Columns changed: {modified}"

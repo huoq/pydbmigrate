@@ -18,7 +18,7 @@ class DryRunFormatter:
         """Format a single migration for dry-run display."""
         lines = []
         lines.append("-" * 60)
-        lines.append("Would apply: %s (%s)" % (migration.filename, direction))
+        lines.append(f"Would apply: {migration.filename} ({direction})")
         lines.append("-" * 60)
 
         sql = migration.up_sql if direction == "up" else migration.down_sql
@@ -26,7 +26,7 @@ class DryRunFormatter:
             lines.append(sql)
 
         if self.verbose:
-            lines.append("\n-- (dry-run) %d statements" % sql.count(";"))
+            lines.append(f"\n-- (dry-run) {sql.count(';')} statements")
 
         return "\n".join(lines)
 
@@ -34,18 +34,18 @@ class DryRunFormatter:
         lines = [
             "\n" + "=" * 60,
             "DRY RUN SUMMARY",
-            "  Pending migrations: %d" % pending,
-            "  Would apply:        %d" % would_apply,
+            f"  Pending migrations: {pending}",
+            f"  Would apply:        {would_apply}",
         ]
         if would_revert:
-            lines.append("  Would revert:       %d" % would_revert)
+            lines.append(f"  Would revert:       {would_revert}")
         lines.append("=" * 60)
         return "\n".join(lines)
 
     def format_operations(self, operations: List[Dict]) -> str:
         parts = [self.format_header()]
         for i, op in enumerate(operations):
-            parts.append("\n-- Operation %d: %s" % (i + 1, op.get("description", "")))
+            parts.append(f"\n-- Operation {i + 1}: {op.get('description', '')}")
             parts.append(op.get("up", ""))
         return "\n".join(parts)
 

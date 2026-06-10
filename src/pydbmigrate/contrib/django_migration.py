@@ -33,7 +33,7 @@ class DjangoCompat:
     def django_to_pydbmigrate(self, app_label: str) -> str:
         """Convert Django migrations to pydbmigrate format."""
         # TODO: actual migration conversion
-        return "-- Django migration conversion stub for %s" % app_label
+        return f"-- Django migration conversion stub for {app_label}"
 
     def run_django_migrations(self):
         try:

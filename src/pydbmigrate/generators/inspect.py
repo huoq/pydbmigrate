@@ -24,12 +24,13 @@ class InspectGenerator(BaseGenerator):
                 cols = self.backend.get_columns(tbl)
                 col_defs = []
                 for c in cols:
-                    col_defs.append("%s %s" % (c["name"], c["type"]))
-                create_sql = "CREATE TABLE %s (\n  %s\n);" % (tbl, ",\n  ".join(col_defs))
+                    col_defs.append(f"{c['name']} {c['type']}")
+                col_str = ",\n  ".join(col_defs)
+                create_sql = f"CREATE TABLE {tbl} (\n  {col_str}\n);"
                 ops.append({
                     "up": create_sql,
-                    "down": "DROP TABLE IF EXISTS %s;" % tbl,
-                    "description": "Recreate table %s" % tbl,
+                    "down": f"DROP TABLE IF EXISTS {tbl};",
+                    "description": f"Recreate table {tbl}",
                 })
         except Exception as e:
             logger.error("Failed to inspect database: %s", e)
@@ -67,8 +68,10 @@ class InspectGenerator(BaseGenerator):
             down_parts.append(op["down"])
 
         version = datetime.utcnow().strftime("%Y%m%d%H%M%S")
-        content = "-- UP\n%s\n\n-- DOWN\n%s\n" % ("\n".join(up_parts), "\n".join(down_parts))
-        fpath = os.path.join(output_dir, "%s_%s.sql" % (version, name))
+        up_str = "\n".join(up_parts)
+        down_str = "\n".join(down_parts)
+        content = f"-- UP\n{up_str}\n\n-- DOWN\n{down_str}\n"
+        fpath = os.path.join(output_dir, f"{version}_{name}.sql")
         with open(fpath, "w") as f:
             f.write(content)
         return fpath

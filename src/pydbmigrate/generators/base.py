@@ -20,7 +20,7 @@ class BaseGenerator(ABC):
         ops = self.generate()
         lines = []
         for op in ops:
-            lines.append("-- %s" % op.get("description", ""))
+            lines.append(f"-- {op.get('description', '')}")
             lines.append(op.get("up", ""))
         return "\n".join(lines)
 

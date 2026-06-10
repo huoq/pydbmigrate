@@ -39,7 +39,7 @@ class ScriptGenerator:
         clean_name = name.lower().strip()
         clean_name = re.sub(r"[^a-z0-9]+", "_", clean_name).strip("_")
 
-        filename = "%s_%s.sql" % (version, clean_name)
+        filename = f"{version}_{clean_name}.sql"
         filepath = self.migrations_dir / filename
 
         if down_sql:

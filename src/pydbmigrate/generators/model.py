@@ -22,20 +22,21 @@ class ModelGenerator(BaseGenerator):
             cols = []
             for col in table.columns:
                 col_type = str(col.type)
-                col_def = "%s %s" % (col.name, col_type)
+                col_def = f"{col.name} {col_type}"
                 if col.primary_key:
                     col_def += " PRIMARY KEY"
                 if not col.nullable:
                     col_def += " NOT NULL"
                 if col.default is not None:
-                    col_def += " DEFAULT %s" % col.default.arg if hasattr(col.default, 'arg') else " DEFAULT %s" % col.default
+                    col_def += f" DEFAULT {col.default.arg}" if hasattr(col.default, 'arg') else f" DEFAULT {col.default}"
                 cols.append(col_def)
 
-            create_sql = "CREATE TABLE %s (\n  %s\n);" % (table_name, ",\n  ".join(cols))
+            col_str = ",\n  ".join(cols)
+            create_sql = f"CREATE TABLE {table_name} (\n  {col_str}\n);"
             ops.append({
                 "up": create_sql,
-                "down": "DROP TABLE IF EXISTS %s;" % table_name,
-                "description": "Create table %s from model" % table_name,
+                "down": f"DROP TABLE IF EXISTS {table_name};",
+                "description": f"Create table {table_name} from model",
             })
 
         return ops

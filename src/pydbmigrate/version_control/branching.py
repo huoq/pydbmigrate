@@ -22,10 +22,10 @@ class BranchManager:
         """创建一个新分支"""
         branch_path = self._branches_dir / name
         if branch_path.exists():
-            raise FileExistsError("Branch %s already exists" % name)
+            raise FileExistsError(f"Branch {name} already exists")
         branch_path.mkdir(parents=True)
         # TODO: copy current migrations to branch
-        print("Created branch: %s" % name)
+        print(f"Created branch: {name}")
 
     def list_branches(self) -> List[str]:
         if not self._branches_dir.exists():
@@ -39,7 +39,7 @@ class BranchManager:
             return
         branch_path = self._branches_dir / name
         if not branch_path.exists():
-            raise FileNotFoundError("Branch %s not found" % name)
+            raise FileNotFoundError(f"Branch {name} not found")
         # HACK: this copies branch migrations to main dir
         for f in branch_path.glob("*.sql"):
             shutil.copy2(str(f), str(self.repo_path / f.name))

@@ -1,6 +1,7 @@
 # MySQL/MariaDB backend
 # 注意: 这个后端还在开发中
-from typing import Any, Dict, List, Optional
+from datetime import datetime
+from typing import Any, List, Optional
 
 from .base import BaseBackend
 
@@ -34,10 +35,10 @@ class MySQLBackend(BaseBackend):
             self._conn = driver.connect(dsn=self.dsn)
         else:
             # pymysql / MySQLdb use different signatures
-            raise RuntimeError("unsupported driver: %s" % driver.__name__)
+            raise RuntimeError(f"unsupported driver: {driver.__name__}")
         return self._conn
 
-    def execute(self, sql: str, params: Optional[dict] = None) -> Any:
+    def execute(self, sql: str, params: Optional[Any] = None) -> Any:
         conn = self.connect()
         cur = conn.cursor()
         try:
@@ -95,3 +96,17 @@ class MySQLBackend(BaseBackend):
         """获取MySQL存储引擎类型"""
         cur = self.execute("SELECT @@default_storage_engine")
         return cur.fetchone()[0]
+
+    def upsert_migration(self, version: str, name: str, applied_at: "datetime") -> None:
+        from datetime import datetime as _dt
+        self.execute(
+            "INSERT INTO _migrations (version, name, applied_at) VALUES (%s, %s, %s) "
+            "ON DUPLICATE KEY UPDATE name = VALUES(name), applied_at = VALUES(applied_at)",
+            (version, name, applied_at),
+        )
+
+    def delete_migration(self, version: str, name: str) -> None:
+        self.execute(
+            "DELETE FROM _migrations WHERE version = %s AND name = %s",
+            (version, name),
+        )

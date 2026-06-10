@@ -88,4 +88,4 @@ class Config:
         return int(self.get("lock_timeout", 30))
 
     def __repr__(self):
-        return "<Config path=%s keys=%d>" % (self.config_path, len(self._data))
+        return f"<Config path={self.config_path} keys={len(self._data)}>"
