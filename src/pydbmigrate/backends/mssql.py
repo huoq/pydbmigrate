@@ -16,8 +16,22 @@ class MSSQLBackend(BaseBackend):
 
     def __init__(self, dsn: str, **kwargs):
         super().__init__(dsn, **kwargs)
-        # FIXME: handle different ODBC driver versions
         self._odbc_driver = kwargs.get("odbc_driver", "ODBC Driver 17 for SQL Server")
+
+    @property
+    def param_placeholder(self) -> str:
+        return "?"
+
+    @property
+    def upsert_sql(self) -> str:
+        return (
+            "MERGE INTO _migrations AS target "
+            "USING (SELECT ? AS version, ? AS name, ? AS applied_at) AS source "
+            "ON target.version = source.version "
+            "WHEN MATCHED THEN UPDATE SET name = source.name, applied_at = source.applied_at "
+            "WHEN NOT MATCHED THEN INSERT (version, name, applied_at) "
+            "VALUES (source.version, source.name, source.applied_at);"
+        )
 
     def _build_connection_string(self) -> str:
         # TODO: support DSN-based connections

@@ -14,6 +14,19 @@ class OracleBackend(BaseBackend):
         self._encoding = kwargs.get("encoding", "UTF-8")
         self._service_name = kwargs.get("service_name", "")
 
+    @property
+    def param_placeholder(self) -> str:
+        return ":1"
+
+    @property
+    def upsert_sql(self) -> str:
+        return (
+            "MERGE INTO _migrations USING DUAL ON (version = :1) "
+            "WHEN MATCHED THEN UPDATE SET name = :2, applied_at = :3 "
+            "WHEN NOT MATCHED THEN INSERT (version, name, applied_at) "
+            "VALUES (:1, :2, :3)"
+        )
+
     def connect(self) -> Any:
         if self._conn is not None:
             return self._conn

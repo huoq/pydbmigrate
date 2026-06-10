@@ -9,6 +9,19 @@ class PostgresBackend(BaseBackend):
         super().__init__(dsn, **kwargs)
         self._schema = kwargs.get("schema", "public")
 
+    @property
+    def param_placeholder(self) -> str:
+        return "%s"
+
+    @property
+    def upsert_sql(self) -> str:
+        return (
+            "INSERT INTO _migrations (version, name, applied_at) "
+            "VALUES (%s, %s, %s) "
+            "ON CONFLICT (version) DO UPDATE SET "
+            "name = EXCLUDED.name, applied_at = EXCLUDED.applied_at"
+        )
+
     def connect(self) -> Any:
         if self._conn is not None:
             return self._conn

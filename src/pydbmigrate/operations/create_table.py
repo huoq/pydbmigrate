@@ -28,7 +28,7 @@ class CreateTableOperation(BaseOperation):
                     col_def = col["name"] + " SERIAL"
             cols.append(col_def)
 
-        sql = "CREATE TABLE %s (\n%s\n)" % (self.table_name, ",\n".join(cols))
+        sql = "CREATE TABLE %s (\n%s\n);" % (self.table_name, ",\n".join(cols))
         return sql
 
     def down_sql(self, dialect: str = "sqlite") -> str:

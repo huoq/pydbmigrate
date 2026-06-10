@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 from typing import Any, List, Optional
 
-# NOTE: consider adding context manager support later
+
 class BaseBackend(ABC):
     """Abstract base class for all database backends.
 
@@ -24,6 +24,12 @@ class BaseBackend(ABC):
     def execute_many(self, sql: str, params_list: List[tuple]) -> Any:
         ...
 
+    def begin(self) -> None:
+        """Explicitly start a transaction."""
+        if self._conn is not None:
+            cur = self._conn.cursor()
+            cur.execute("BEGIN")
+
     @abstractmethod
     def commit(self) -> None:
         ...
@@ -37,7 +43,6 @@ class BaseBackend(ABC):
             self._conn.close()
             self._conn = None
 
-    # HACK: this is a temporary workaround for backends that need special cleanup
     def __del__(self):
         if self._conn is not None:
             try:
@@ -55,3 +60,15 @@ class BaseBackend(ABC):
 
     def supports_transactions(self) -> bool:
         return True
+
+    @property
+    @abstractmethod
+    def param_placeholder(self) -> str:
+        """Parameter placeholder style for this backend (e.g. '?' for SQLite, '%s' for PostgreSQL)."""
+        ...
+
+    @property
+    @abstractmethod
+    def upsert_sql(self) -> str:
+        """SQL template for inserting/updating migration tracking records."""
+        ...

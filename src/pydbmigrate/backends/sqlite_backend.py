@@ -25,18 +25,29 @@ class SQLiteBackend(BaseBackend):
         super().__init__(dsn, **kwargs)
         self._timeout = kwargs.get("timeout", 5)
 
+    @property
+    def param_placeholder(self) -> str:
+        return "?"
+
+    @property
+    def upsert_sql(self) -> str:
+        return (
+            "INSERT OR REPLACE INTO _migrations (version, name, applied_at) "
+            "VALUES (?, ?, ?)"
+        )
+
     def _parse_dsn(self) -> str:
         if self.dsn.startswith("sqlite:///"):
             return self.dsn[len("sqlite:///"):]
-        # FIXME: also handle sqlite: relative paths
         return self.dsn
 
     def connect(self) -> sqlite3.Connection:
         if self._conn is not None:
             return self._conn
         db_path = self._parse_dsn()
-        # TODO: add WAL mode option
-        self._conn = sqlite3.connect(db_path, timeout=self._timeout)
+        self._conn = sqlite3.connect(
+            db_path, timeout=self._timeout, isolation_level=None
+        )
         self._conn.row_factory = sqlite3.Row
         self._conn.execute("PRAGMA journal_mode=WAL")
         self._conn.execute("PRAGMA foreign_keys=ON")

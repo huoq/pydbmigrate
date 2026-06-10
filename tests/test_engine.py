@@ -16,7 +16,7 @@ class TestEngine:
             engine.init()
 
             assert migrations_dir.exists()
-            conn = engine._connect()
+            conn = engine._backend.connect()
             cur = conn.execute(
                 "SELECT name FROM sqlite_master WHERE type='table' AND name='_migrations'"
             )

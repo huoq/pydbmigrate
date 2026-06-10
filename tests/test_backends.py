@@ -49,6 +49,7 @@ class TestSQLiteBackend:
 
     def test_rollback(self):
         self.backend.connect()
+        self.backend.begin()
         self.backend.execute("CREATE TABLE test (id INTEGER PRIMARY KEY)")
         self.backend.rollback()
         assert not self.backend.table_exists("test")

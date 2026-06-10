@@ -14,6 +14,19 @@ class CockroachBackend(BaseBackend):
     def __init__(self, dsn: str, **kwargs):
         super().__init__(dsn, **kwargs)
 
+    @property
+    def param_placeholder(self) -> str:
+        return "%s"
+
+    @property
+    def upsert_sql(self) -> str:
+        return (
+            "INSERT INTO _migrations (version, name, applied_at) "
+            "VALUES (%s, %s, %s) "
+            "ON CONFLICT (version) DO UPDATE SET "
+            "name = EXCLUDED.name, applied_at = EXCLUDED.applied_at"
+        )
+
     def connect(self) -> Any:
         if self._conn is not None:
             return self._conn
@@ -56,7 +69,7 @@ class CockroachBackend(BaseBackend):
 
     def table_exists(self, table_name: str) -> bool:
         cur = self.execute(
-            "SELECT EXISTS(SELECT 1 FROM information_schema.tables WHERE table_name = $1)",
+            "SELECT EXISTS(SELECT 1 FROM information_schema.tables WHERE table_name = %s)",
             (table_name,),
         )
         return cur.fetchone()[0]
@@ -65,7 +78,7 @@ class CockroachBackend(BaseBackend):
         sql = """
             SELECT column_name, data_type, is_nullable, column_default
             FROM information_schema.columns
-            WHERE table_name = $1
+            WHERE table_name = %s
             ORDER BY ordinal_position
         """
         cur = self.execute(sql, (table_name,))

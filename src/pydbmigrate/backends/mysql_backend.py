@@ -14,6 +14,19 @@ class MySQLBackend(BaseBackend):
         super().__init__(dsn, **kwargs)
         self._driver = None
 
+    @property
+    def param_placeholder(self) -> str:
+        return "%s"
+
+    @property
+    def upsert_sql(self) -> str:
+        return (
+            "INSERT INTO _migrations (version, name, applied_at) "
+            "VALUES (%s, %s, %s) "
+            "ON DUPLICATE KEY UPDATE "
+            "name = VALUES(name), applied_at = VALUES(applied_at)"
+        )
+
     def _import_driver(self):
         """尝试导入可用的MySQL驱动"""
         # TODO: support async drivers like aiomysql

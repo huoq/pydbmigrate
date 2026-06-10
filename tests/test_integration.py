@@ -1,5 +1,6 @@
 """Integration tests - test multiple components together."""
 import tempfile
+import time
 from pathlib import Path
 
 from pydbmigrate.engine import MigrationEngine
@@ -29,6 +30,9 @@ def test_end_to_end_migration():
             ]),
             CreateIndexOperation("users", ["email"], unique=True),
         ])
+
+        # Ensure the second migration gets a different version timestamp
+        time.sleep(1.1)
 
         gen.generate_from_operations("add_age", [
             AddColumnOperation("users", "age", "INTEGER", nullable=True),
